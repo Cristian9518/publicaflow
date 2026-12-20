@@ -14,10 +14,8 @@
   <img src="https://img.shields.io/badge/Google%20Drive-compatible-4285F4?logo=googledrive&logoColor=white" alt="Compatible con Google Drive">
 </p>
 
-<p align="center"><b>Planifica una vez. Publica en todas tus redes. Desde el panel o hablando con tu asistente de IA.</b></p>
-
 <p align="center">
-  <img src="assets/publicaflow-flow.gif" alt="Animación del flujo de PublicaFlow: planificar, preparar, revisar, programar y publicar contenido en canales compatibles, con estado y reintentos por canal." width="840">
+  <img src="assets/publicaflow-hero.svg" alt="PublicaFlow: planifica una vez y publica en Facebook, Instagram, Threads, YouTube y TikTok, desde el panel, desde Google Drive o con tu asistente de IA." width="900">
 </p>
 
 PublicaFlow es una aplicación Laravel que instalas en tu propio servidor para planificar, preparar, revisar y publicar videos, carruseles y enlaces en **Facebook, Instagram, Threads, YouTube y TikTok**. Deja tus archivos en una carpeta de **Google Drive**, dile a ChatGPT, Claude u OpenCode qué publicar y ellos hacen el trabajo a través de su **servidor MCP** de 22 herramientas, sin tocar nunca tus contraseñas ni tus tokens.
@@ -75,43 +73,9 @@ Nunca pegues claves, tokens ni el contenido de tu `.env` en un chat con un agent
 
 Desde el calendario, desde Google Drive o desde un cliente MCP preparas el contenido, eliges un formato y seleccionas los canales compatibles. PublicaFlow crea y sigue cada publicación por separado.
 
-```mermaid
-flowchart TB
-    D0["Google Drive<br/>Por publicar"] --> A
-    A["Planifica<br/>Calendario, panel o asistente MCP"] --> B{"Elige el formato"}
-    B -->|"Video MP4"| V["Video"]
-    B -->|"Carrusel 2 a 10 imágenes"| C["Carrusel"]
-    B -->|"Enlace HTTPS"| L["Enlace a tu sitio"]
-
-    V --> D["Selecciona canales compatibles"]
-    C --> D
-    L --> D
-
-    D --> E["Revisa los copies por red"]
-    E --> F["Aprueba y programa"]
-    F --> G["Cola persistente<br/>un estado por canal"]
-
-    G --> M["Facebook e Instagram<br/>Meta"]
-    G --> T["Threads<br/>video nativo, carrusel o enlace"]
-    G --> Y["YouTube<br/>video"]
-    G --> Z["TikTok<br/>mediante Zernio"]
-
-    M --> S["Registra el resultado de cada canal"]
-    T --> S
-    Y --> S
-    Z --> S
-
-    S -->|Publicado| P["Queda registrado<br/>y el archivo pasa a Publicados en Drive"]
-    S -->|Error| R["Reintenta ese canal<br/>sin duplicar los ya publicados"]
-
-    classDef step fill:#151F29,color:#ffffff,stroke:#FACC15,stroke-width:2px;
-    classDef format fill:#202C37,color:#ffffff,stroke:#718096,stroke-width:1px;
-    classDef result fill:#FACC15,color:#151F29,stroke:#151F29,stroke-width:1px;
-    class A,D,E,F,G,M,T,Y,Z,S step;
-    class V,C,L,D0 format;
-    class P,R result;
-```
-
+<p align="center">
+  <img src="assets/publicaflow-flow.svg" alt="Así fluye una publicación: origen (Drive, calendario o asistente MCP), formato (video, carrusel o enlace), revisión y cola, redes (Facebook, Instagram, Threads, YouTube y TikTok) y resultado (publicado o reintento solo del canal que falló)." width="900">
+</p>
 Cada formato solo aparece en los canales que lo admiten. Un error en una red no vuelve a publicar lo que ya salió correctamente en las demás.
 
 ## Qué incluye
