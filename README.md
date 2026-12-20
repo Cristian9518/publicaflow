@@ -110,10 +110,22 @@ Cada formato solo aparece en los canales que lo admiten. Un error en una red no 
 En vez de subir los archivos uno por uno desde el panel, déjalos en Drive y pídele al asistente que los use. PublicaFlow lee una carpeta tuya con una **cuenta de servicio** (un "robot" de Google) que solo ve lo que le compartes.
 
 ```
-Contenidos/                ← la carpeta que compartes con el robot
-├── Por publicar/          ← aquí dejas videos MP4 e imágenes
-└── Publicados/            ← PublicaFlow mueve aquí lo que ya salió
+PublicaFlow/                          ← carpeta principal; configura su ID en .env
+├── Por publicar/                    ← archivos pendientes, directamente aquí
+│   ├── 2026-12-21_P074_video.mp4
+│   ├── 2026-12-21_P075_carrusel_01.jpg
+│   ├── 2026-12-21_P075_carrusel_02.jpg
+│   └── 2026-12-21_P075_carrusel_03.jpg
+└── Publicados/                      ← PublicaFlow mueve aquí lo que ya salió
 ```
+
+**Pauta para ordenar los archivos:**
+
+- Usa solo estas dos subcarpetas y escribe sus nombres exactamente como aparecen: **Por publicar** y **Publicados**.
+- Deja los MP4 y las imágenes directamente dentro de **Por publicar**. PublicaFlow busca archivos en esa carpeta; no recorre subcarpetas. Si creas carpetas por campaña o producto dentro de ella, sus archivos no aparecerán en la lista del asistente.
+- Usa un prefijo de fecha y una referencia fácil de reconocer, por ejemplo `2026-12-21_P075`. Así puedes identificar los archivos cuando el MCP te muestre los resultados.
+- Para carruseles, numera las imágenes al final (`_01`, `_02`, `_03`) según el orden visual deseado. El asistente debe adjuntar los IDs en ese orden.
+- Cuando la publicación haya salido en todos los canales elegidos, PublicaFlow mueve los archivos asociados a **Publicados**.
 
 **Configuración (una sola vez):**
 
