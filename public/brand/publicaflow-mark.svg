@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">PublicaFlow</title>
+  <rect width="512" height="512" rx="96" fill="#151F29"/>
+  <path fill="#FACC15" fill-rule="evenodd" d="M172 112h86c62 0 104 37 104 94s-42 94-104 94h-24v100h-62V112zm62 58v72h20c19 0 31-13 31-36s-12-36-31-36h-20z"/>
+  <path fill="#EFF1F4" d="M292 356l52-44-52-44v32h-46v24h46z"/>
+</svg>
