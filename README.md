@@ -465,11 +465,12 @@ PublicaFlow es el software de este repositorio; **no incluye** hospedaje, domini
 
 Que una integración exista en el código no garantiza que una plataforma apruebe tu app, conceda permisos, mantenga sus límites o preste el servicio gratis. Verifica siempre las condiciones vigentes de cada proveedor.
 
-## Hoja de ruta
+## Ideas para próximas versiones
 
-- Respuestas automáticas por comentario con palabra clave.
-- Más formatos y redes.
-- Publicación de varias cuentas por red.
+Sin fecha ni compromiso; son lo que más sentido tiene después de esta versión:
+
+- Respuestas automáticas por comentario: quien comenta una palabra clave recibe un mensaje privado con tu enlace.
+- Más redes y más formatos.
 
 ## Contribuir
 
