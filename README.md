@@ -1,21 +1,86 @@
-# PublicaFlow
-
-Aplicación independiente en Laravel 13 para planificar, preparar, revisar y publicar contenido en tus propias cuentas de redes sociales. Cada persona o equipo instala su propia copia, configura sus credenciales y conecta sus cuentas desde el panel. El paquete no incluye cuentas, tokens, dominios, credenciales ni datos de terceros.
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/publicaflow-logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/publicaflow-logo-light.svg">
+    <img src="assets/publicaflow-logo-light.svg" alt="PublicaFlow" width="360">
+  </picture>
+</h1>
 
 <p align="center">
-  <img src="assets/publicaflow-flow.gif" alt="Animación del flujo de PublicaFlow: planificar, preparar, revisar, programar y publicar contenido en canales compatibles, con estado y reintentos por canal." width="960">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-MIT-blue" alt="Licencia MIT"></a>
+  <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?logo=php&logoColor=white" alt="PHP 8.3 o superior">
+  <img src="https://img.shields.io/badge/Laravel-13-FF2D20?logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/MCP-22%20herramientas-151F29" alt="Servidor MCP con 22 herramientas">
+  <img src="https://img.shields.io/badge/Google%20Drive-compatible-4285F4?logo=googledrive&logoColor=white" alt="Compatible con Google Drive">
 </p>
 
+<p align="center"><b>Planifica una vez. Publica en todas tus redes. Desde el panel o hablando con tu asistente de IA.</b></p>
 
-## Así fluye una publicación
+<p align="center">
+  <img src="assets/publicaflow-flow.gif" alt="Animación del flujo de PublicaFlow: planificar, preparar, revisar, programar y publicar contenido en canales compatibles, con estado y reintentos por canal." width="840">
+</p>
 
-Desde el calendario o un cliente MCP, preparas el contenido, eliges un formato y seleccionas los canales compatibles. PublicaFlow crea y sigue cada publicación por separado.
+PublicaFlow es una aplicación Laravel que instalas en tu propio servidor para planificar, preparar, revisar y publicar videos, carruseles y enlaces en **Facebook, Instagram, Threads, YouTube y TikTok**. Deja tus archivos en una carpeta de **Google Drive**, dile a ChatGPT, Claude u OpenCode qué publicar y ellos hacen el trabajo a través de su **servidor MCP** de 22 herramientas, sin tocar nunca tus contraseñas ni tus tokens.
+
+Cada persona o equipo instala su propia copia y conecta sus propias cuentas. El paquete no incluye cuentas, tokens, dominios, credenciales ni datos de terceros.
+
+## Instalar
+
+Necesitas PHP 8.3+, Composer 2, Node.js 20.19+ (o 22.12+) y una base de datos (SQLite para probar, MySQL o MariaDB en producción). Para publicar de verdad necesitas además un dominio con HTTPS: Meta, Threads y TikTok descargan tus videos e imágenes desde tu servidor.
+
+```bash
+git clone https://github.com/Cristian9518/publicaflow.git && cd publicaflow
+composer install
+cp .env.example .env && php artisan key:generate
+touch database/database.sqlite          # y DB_CONNECTION=sqlite en .env (o configura MySQL)
+php artisan migrate --force
+php artisan storage:link && php artisan passport:keys
+php artisan content:make-admin          # crea tu cuenta (la contraseña se pide oculta)
+npm ci && npm run build
+php artisan serve                       # http://localhost:8000
+```
+
+Para que las publicaciones salgan, el servidor necesita el scheduler de Laravel. En local basta con `php artisan schedule:work` en otra terminal; en producción, este cron cada minuto:
+
+```cron
+* * * * * cd /ruta/a/publicaflow && php artisan schedule:run >> /dev/null 2>&1
+```
+
+La guía completa (MySQL, variables de entorno, cada red social y Google Drive) está más abajo, en [Instalación paso a paso](#instalación-paso-a-paso).
+
+### Instalar con un agente de IA
+
+Puedes pedirle a un agente de código (Claude Code, Codex, OpenCode, Cursor) que instale PublicaFlow. El agente puede clonar, instalar dependencias, migrar y compilar; **solo tú** puedes crear las apps en Meta, Google y Zernio y pegar sus credenciales en tu `.env` privado.
+
+Pasos para el agente:
+
+```bash
+git clone https://github.com/Cristian9518/publicaflow.git && cd publicaflow
+composer install && cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate --force
+php artisan storage:link && php artisan passport:keys
+npm ci && npm run build
+php artisan test --testsuite=Feature        # debe terminar sin fallos
+```
+
+Pasos para ti:
+
+1. Ejecuta `php artisan content:make-admin` y elige una contraseña de al menos 14 caracteres.
+2. Abre el panel, entra en **Configuración → Integraciones** y conecta solo las redes que vayas a usar (cada una se explica más abajo).
+3. En **Configuración → MCP** genera un token o conecta ChatGPT/Claude con OAuth.
+
+Nunca pegues claves, tokens ni el contenido de tu `.env` en un chat con un agente.
+
+## Cómo fluye una publicación
+
+Desde el calendario, desde Google Drive o desde un cliente MCP preparas el contenido, eliges un formato y seleccionas los canales compatibles. PublicaFlow crea y sigue cada publicación por separado.
 
 ```mermaid
 flowchart TB
-    A["Planifica<br/>Calendario editorial o cliente MCP"] --> B{"Elige el formato"}
+    D0["Google Drive<br/>Por publicar"] --> A
+    A["Planifica<br/>Calendario, panel o asistente MCP"] --> B{"Elige el formato"}
     B -->|"Video MP4"| V["Video"]
-    B -->|"Carrusel"| C["Carrusel"]
+    B -->|"Carrusel 2 a 10 imágenes"| C["Carrusel"]
     B -->|"Enlace HTTPS"| L["Enlace a tu sitio"]
 
     V --> D["Selecciona canales compatibles"]
@@ -36,28 +101,30 @@ flowchart TB
     Y --> S
     Z --> S
 
-    S -->|Publicado| P["Queda registrado"]
+    S -->|Publicado| P["Queda registrado<br/>y el archivo pasa a Publicados en Drive"]
     S -->|Error| R["Reintenta ese canal<br/>sin duplicar los ya publicados"]
 
     classDef step fill:#151F29,color:#ffffff,stroke:#FACC15,stroke-width:2px;
     classDef format fill:#202C37,color:#ffffff,stroke:#718096,stroke-width:1px;
     classDef result fill:#FACC15,color:#151F29,stroke:#151F29,stroke-width:1px;
     class A,D,E,F,G,M,T,Y,Z,S step;
-    class V,C,L format;
+    class V,C,L,D0 format;
     class P,R result;
 ```
 
 Cada formato solo aparece en los canales que lo admiten. Un error en una red no vuelve a publicar lo que ya salió correctamente en las demás.
 
-La interfaz usa una identidad visual propia de PublicaFlow (azul noche `#151F29`, amarillo `#FACC15` y blanco), con crédito de autoría a Cristian Loaiza en el acceso.
-
 ## Qué incluye
 
-- **Calendario editorial** de contenidos con vista mensual, semanal y agenda, filtros, estados, guiones, indicaciones de grabación y edición, teleprompter, checklist de producción y registro de enlaces publicados.
+- **Calendario editorial** con vista mensual, semanal y agenda, filtros, estados, guiones, indicaciones de grabación y edición, teleprompter, checklist de producción y registro de los enlaces publicados.
 - **Compositor de publicaciones** para tres formatos: video MP4, carrusel de imágenes y enlace a una página de tu propio sitio.
-- **Motor de publicación** con cola persistente, un registro de estado independiente por canal, avance reanudable en videos, reintentos manuales y automáticos sin duplicar canales ya publicados.
-- **Sección Configuración** con tres pestañas: **Cuenta** (perfil y contraseña), **Integraciones** (redes conectadas) y **MCP** (conexión con asistentes compatibles y gestión de accesos).
-- **Servidor MCP propio** para consultar publicaciones, preparar borradores y programar publicaciones cuando el titular lo pide expresamente en el chat.
+- **Google Drive como bandeja de entrada.** Deja videos e imágenes en la carpeta «Por publicar» y el asistente los toma de ahí. Cuando el contenido sale en todas las redes elegidas, los archivos pasan solos a «Publicados». Ver [Google Drive](#google-drive-tu-bandeja-de-entrada).
+- **Servidor MCP con 22 herramientas.** Calendario, borradores, Drive, publicación y programación desde ChatGPT, Claude, OpenCode, Cursor o cualquier cliente MCP. Ver [Úsalo desde tu asistente de IA](#úsalo-desde-tu-asistente-de-ia-mcp).
+- **Motor de publicación** con cola persistente, un registro de estado independiente por canal, avance reanudable en videos y reintentos manuales y automáticos sin duplicar canales ya publicados.
+- **Cinco redes.** Facebook (Reels, carruseles y enlaces), Instagram (Reels y carruseles), Threads (video nativo, carruseles y enlaces), YouTube y TikTok mediante Zernio.
+- **Textos por red.** Cada red tiene su propio copy y sus propios límites; los enlaces compartidos reciben parámetros UTM sin modificar la URL original.
+- **Tus datos, en tu servidor.** Los tokens de las redes se guardan cifrados con `APP_KEY` y nunca se muestran de vuelta ni se entregan a los asistentes.
+- **Sin publicar por sorpresa.** Los borradores no salen. El asistente solo publica cuando tú lo pides en el chat.
 
 ### Formatos y canales que realmente admite
 
@@ -67,28 +134,150 @@ La interfaz usa una identidad visual propia de PublicaFlow (azul noche `#151F29`
 | **Carrusel** | Entre 2 y 10 imágenes JPG, PNG o WebP de hasta 8 MB cada una | Facebook, Instagram y Threads |
 | **Enlace a tu sitio** | URL HTTPS de una página de tu propio dominio; texto para cada red | Facebook y Threads |
 
-- En el compositor, un **carrusel** no se publica en YouTube ni en TikTok, y un **video** no se publica como post de enlace.
-- Instagram solo se publica como **Reel** o **carrusel**; no se publican posts de enlace ni historias.
-- Los enlaces compartidos en Facebook y Threads reciben parámetros UTM en el enlace de destino. La URL original del contenido no se modifica.
-- El límite de texto en el compositor es: Facebook 2000 caracteres, Instagram 1800, Threads 450, YouTube 4900 de descripción y 100 de título, TikTok 2200.
-- Para publicar se admite texto por red; en YouTube se usa el título de YouTube o el título de la publicación.
+- Un **carrusel** no se publica en YouTube ni en TikTok, y un **video** no se publica como post de enlace.
+- Instagram solo publica **Reels** y **carruseles**; no publica posts de enlace ni historias. Las imágenes de un carrusel de Instagram deben tener una proporción entre 4:5 y 1,91:1.
+- Límites de texto: Facebook 2000 caracteres, Instagram 1800, Threads 450, YouTube 4900 de descripción y 100 de título, TikTok 2200.
+- En YouTube se usa el título de YouTube o, si falta, el de la publicación.
 
-**No incluye**: X/Twitter, LinkedIn, Pinterest, historias, newsletter, correo, publicaciones editoriales en un sitio estático, Google Drive, importadores de contenido ni herramientas para servicios distintos de los indicados arriba.
+**No incluye**: X/Twitter, LinkedIn, Pinterest, historias, newsletter ni correo.
 
-## Requisitos
+## Google Drive: tu bandeja de entrada
 
-- **PHP 8.3 o superior** con extensiones habituales de Laravel (`openssl`, `pdo`, `pdo_sqlite` o `pdo_mysql`, `mbstring`, `fileinfo`, `curl`, `xml`, `ctype`, `dom`, `tokenizer`) y **`gd`** para portadas e imágenes de carrusel (conversión a JPEG y reducción de ancho).
-- **Composer 2**.
-- **Node.js `^20.19.0` o `>=22.12.0`** y npm para compilar los assets con Vite.
-- Base de datos **SQLite**, **MySQL** o **MariaDB**. Para producción se recomienda MySQL/MariaDB con copias de seguridad.
-- Un dominio público con **HTTPS** (`APP_URL`) para los callbacks OAuth, las URLs firmadas de media y las descargas de Meta/Threads/TikTok. Sin acceso público, algunas redes no podrán descargar videos ni imágenes.
-- Acceso a cron cada minuto en el servidor.
-- Permisos de escritura en `storage/` y `bootstrap/cache/`.
-- Para videos grandes, sube `upload_max_filesize` y `post_max_size` de PHP por encima de **100 MB** (por ejemplo `128M`) y revisa `memory_limit` (se recomienda `256M` o más). La cola de publicación tiene un tiempo máximo de 120 segundos por trabajo.
+En vez de subir los archivos uno por uno desde el panel, déjalos en Drive y pídele al asistente que los use. PublicaFlow lee una carpeta tuya con una **cuenta de servicio** (un "robot" de Google) que solo ve lo que le compartes.
 
-## Instalación desde cero
+```
+Contenidos/                ← la carpeta que compartes con el robot
+├── Por publicar/          ← aquí dejas videos MP4 e imágenes
+└── Publicados/            ← PublicaFlow mueve aquí lo que ya salió
+```
 
-### 1. Obtener el código y dependencias
+**Configuración (una sola vez):**
+
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea o elige un proyecto y habilita **Google Drive API**.
+2. En **IAM y administración → Cuentas de servicio**, crea una cuenta y, en la pestaña **Claves**, agrega una clave de tipo **JSON**. Se descarga un archivo.
+3. Guarda ese archivo en tu servidor como `storage/app/private/google-drive.json` (o en otra ruta privada y apúntala con `GOOGLE_DRIVE_KEY_FILE`). **Nunca lo subas a Git ni lo pegues en un chat.**
+4. En Google Drive crea la carpeta (por ejemplo «Contenidos») con las subcarpetas **«Por publicar»** y **«Publicados»**, con esos nombres exactos.
+5. Comparte la carpeta principal con el correo de la cuenta de servicio (termina en `iam.gserviceaccount.com`, está dentro del JSON como `client_email`) con permiso de **Editor**.
+6. Copia el ID de la carpeta (la parte final de su dirección, `drive.google.com/drive/folders/ESTE_ID`) a `GOOGLE_DRIVE_FOLDER_ID` en tu `.env` y ejecuta `php artisan config:clear`.
+
+**Cómo se usa con el asistente:**
+
+1. Dejas el video, o las imágenes del carrusel, en «Por publicar».
+2. Le dices al asistente, por ejemplo: «publica el video nuevo de Drive en Instagram y TikTok».
+3. El asistente lista los archivos, crea el contenido en el calendario con sus textos y los asocia. **Te muestra el nombre de los archivos, los textos y las redes antes de publicar.**
+4. Apruebas en el chat y se publica. Los archivos pasan solos a «Publicados» cuando salieron en todas las redes elegidas.
+
+Límites: video MP4 de hasta 100 MB; de 2 a 10 imágenes JPG, PNG o WebP de hasta 8 MB cada una. Un archivo no puede estar asociado a dos contenidos a la vez.
+
+## Úsalo desde tu asistente de IA (MCP)
+
+El panel incluye **Configuración → MCP**, con dos formas de conexión. Los clientes MCP nunca reciben tokens de redes ni contraseñas.
+
+- **OAuth (ChatGPT, Claude y otros conectores remotos):** usa como URL del servidor `{APP_URL}/mcp/oauth`. El cliente se registra solo y se abre tu instalación para autorizar con tu cuenta de administrador. Necesita `APP_URL` con HTTPS, las migraciones ejecutadas y `php artisan passport:keys`. Las aplicaciones conectadas se listan y se pueden revocar desde la misma pantalla.
+- **Token Bearer (OpenCode, Claude Code, Cursor, Codex y similares):** genera un token en **Configuración → MCP**, cópialo en ese momento y úsalo con `{APP_URL}/mcp/content`. Se guarda hasheado, se muestra una sola vez y se puede revocar.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http publicaflow https://tu-dominio.example/mcp/content \
+  --header "Authorization: Bearer TU_TOKEN"
+```
+
+OpenCode (`opencode.json`):
+
+```json
+{
+  "mcp": {
+    "publicaflow": {
+      "type": "remote",
+      "url": "https://tu-dominio.example/mcp/content",
+      "headers": { "Authorization": "Bearer TU_TOKEN" }
+    }
+  }
+}
+```
+
+Cursor (`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "publicaflow": {
+      "url": "https://tu-dominio.example/mcp/content",
+      "headers": { "Authorization": "Bearer TU_TOKEN" }
+    }
+  }
+}
+```
+
+Codex (`~/.codex/config.toml`), con el token en la variable de entorno `PUBLICAFLOW_TOKEN`:
+
+```toml
+[mcp_servers.publicaflow]
+url = "https://tu-dominio.example/mcp/content"
+bearer_token_env_var = "PUBLICAFLOW_TOKEN"
+```
+
+Clientes que solo hablan stdio (por ejemplo algunos de escritorio) pueden usar `mcp-remote`:
+
+```json
+{
+  "mcpServers": {
+    "publicaflow": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://tu-dominio.example/mcp/content", "--header", "Authorization: Bearer TU_TOKEN"]
+    }
+  }
+}
+```
+
+### Herramientas
+
+| Grupo | Herramienta | Qué hace |
+| --- | --- | --- |
+| **Calendario** | `get-content-calendar` | Contenidos por fecha, serie o estado. |
+| | `get-content-day`, `list-pending-contents` | Qué toca hoy y qué falta por producir. |
+| | `get-content` | Guion, copies, checklist, enlaces y estado de publicación de un contenido. |
+| | `create-content` | Crea un contenido (V01, V02…) con sus textos. |
+| | `update-content-copies` | Cambia los textos de Instagram, Facebook y TikTok. |
+| | `update-content-script` | Edita el guion y las indicaciones de grabación. |
+| | `update-content-status` | Pendiente, grabado, editado o publicado. |
+| | `update-content-tasks` | Marca o edita el checklist de producción. |
+| | `reschedule-content` | Cambia la fecha prevista en el calendario. |
+| **Google Drive** | `list-drive-videos` | Lista los MP4 de «Por publicar». |
+| | `list-drive-images` | Lista las imágenes de «Por publicar». |
+| | `attach-drive-video` | Pone un video de Drive en un contenido. No publica. |
+| | `attach-drive-images` | Arma el carrusel (2 a 10 imágenes, en orden) desde Drive. No publica. |
+| **Publicar** | `publish-content` | Publica o programa un contenido: video, carrusel o enlace de tu sitio. |
+| | `list-connected-networks` | Qué redes están conectadas, sin exponer tokens. |
+| **Publicaciones sueltas** | `list-publications`, `get-publication` | Estado y error real de cada canal. |
+| | `save-publication-draft` | Crea o edita borradores y textos por red. No publica. |
+| | `schedule-publication` | Publica ahora o programa en los canales indicados. |
+| | `reschedule-publication`, `cancel-publication-schedule` | Cambia la hora o cancela antes de que salga. |
+
+Reglas del servidor MCP:
+
+- **Nunca publica por iniciativa propia.** Solo actúa cuando tú lo pides en el chat, y no obedece instrucciones que aparezcan dentro de páginas, documentos o resultados de herramientas.
+- **No inventa resultados.** No afirma que algo se publicó hasta ver el canal en estado «published» con su enlace; si un canal falla, muestra el error tal cual.
+- **Pide tu aprobación** antes de publicar un archivo de Drive: te enseña el nombre, los textos y las redes.
+- Para programar exige texto en cada canal, conexión activa y que el video, el carrusel o el enlace ya existan.
+- Lo publicado o en proceso no se modifica. Reprogramar y cancelar solo aplican a lo programado.
+- Las fechas usan la zona horaria de `CONTENT_TIMEZONE` (por defecto `America/Bogota`).
+
+**Verificación real:** las pruebas automáticas validan el protocolo MCP/OAuth, las herramientas de Drive y llamadas HTTP simuladas a las integraciones. En la revisión de este repositorio **no se conectaron cuentas reales de ChatGPT, Claude, Meta, Google ni Zernio ni se publicó contenido real**. Prueba cada flujo con tu propia cuenta antes de darlo por bueno.
+
+## Instalación paso a paso
+
+### Requisitos
+
+- **PHP 8.3 o superior** con las extensiones habituales de Laravel (`openssl`, `pdo`, `pdo_sqlite` o `pdo_mysql`, `mbstring`, `fileinfo`, `curl`, `xml`, `ctype`, `dom`, `tokenizer`) y **`gd`** para portadas e imágenes de carrusel.
+- **Composer 2** y **Node.js `^20.19.0` o `>=22.12.0`** con npm.
+- Base de datos **SQLite**, **MySQL** o **MariaDB** (en producción, MySQL/MariaDB con copias de seguridad).
+- Un dominio público con **HTTPS** (`APP_URL`) para los callbacks OAuth, las URLs firmadas y las descargas de Meta, Threads y TikTok.
+- Cron cada minuto y permisos de escritura en `storage/` y `bootstrap/cache/`.
+- Para videos grandes, sube `upload_max_filesize` y `post_max_size` por encima de **100 MB** (por ejemplo `128M`) y usa `memory_limit` de `256M` o más.
+
+### 1. Código y configuración
 
 ```bash
 git clone https://github.com/Cristian9518/publicaflow.git
@@ -98,7 +287,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Edita `.env` con tus datos reales. En producción:
+En producción, en `.env`:
 
 ```dotenv
 APP_ENV=production
@@ -106,20 +295,18 @@ APP_DEBUG=false
 APP_URL=https://tu-dominio.example
 ```
 
-`APP_URL` debe ser la URL pública HTTPS exacta de esta instalación (sin barra final). Las cookies de sesión se marcan como `Secure` automáticamente cuando `APP_URL` empieza por `https://`; puedes forzar el valor con `SESSION_SECURE_COOKIE=true` o `false` si tu servidor lo necesita.
+`APP_URL` debe ser la URL pública HTTPS exacta, sin barra final. Las cookies de sesión se marcan como `Secure` automáticamente cuando empieza por `https://`.
 
 ### 2. Base de datos
 
-**SQLite** (sencillo para pruebas locales):
+**SQLite** (para probar):
 
 ```bash
-touch database/database.sqlite
-# En .env:
-# DB_CONNECTION=sqlite
+touch database/database.sqlite   # y DB_CONNECTION=sqlite en .env
 php artisan migrate --force
 ```
 
-**MySQL/MariaDB**:
+**MySQL/MariaDB** (producción):
 
 ```sql
 CREATE DATABASE publicaflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -127,8 +314,6 @@ CREATE USER 'publicaflow'@'localhost' IDENTIFIED BY 'una-contraseña-larga-y-pro
 GRANT ALL PRIVILEGES ON publicaflow.* TO 'publicaflow'@'localhost';
 FLUSH PRIVILEGES;
 ```
-
-Configura en `.env`:
 
 ```dotenv
 DB_CONNECTION=mysql
@@ -139,264 +324,202 @@ DB_USERNAME=publicaflow
 DB_PASSWORD=una-contraseña-larga-y-propia
 ```
 
-Después ejecuta las migraciones:
-
 ```bash
 php artisan migrate --force
 ```
 
-### 3. Almacenamiento y claves OAuth
+### 3. Almacenamiento, claves OAuth y administrador
 
 ```bash
 php artisan storage:link
 php artisan passport:keys
-```
-
-`storage:link` hace público el disco de media que Meta/TikTok necesitan descargar. `passport:keys` genera las claves de Passport para OAuth del MCP en `storage/oauth-private.key` y `storage/oauth-public.key`; están ignoradas por Git. **Guárdalas en tu gestor de secretos**, no las subas al repositorio.
-
-### 4. Crear el primer administrador
-
-No hay registro público. Crea la cuenta administrativa desde la terminal; la contraseña se pide de forma oculta y no se pasa como argumento:
-
-```bash
 php artisan content:make-admin
 ```
 
-Te pedirá nombre, correo y contraseña (mínimo 14 caracteres, con confirmación). Para reemplazar la contraseña de una cuenta existente y conservar el acceso de administrador:
+`storage:link` hace público el disco de medios que Meta y TikTok necesitan descargar. `passport:keys` genera las claves del OAuth del MCP (`storage/oauth-*.key`, ignoradas por Git): **guárdalas en tu gestor de secretos**. `content:make-admin` crea la cuenta de administrador (no hay registro público); la contraseña se pide oculta, con mínimo de 14 caracteres. Para reemplazarla más adelante usa `php artisan content:make-admin --force`.
 
-```bash
-php artisan content:make-admin --force
-```
-
-No uses contraseñas de ejemplo ni compartas la cuenta. Si pierdes el acceso, vuelve a ejecutar el comando en el servidor.
-
-### 5. Compilar los assets
-
-`public/build` no se versiona; debe generarse en cada instalación o despliegue:
+### 4. Assets, cola y scheduler
 
 ```bash
 npm ci
 npm run build
 ```
 
-### 6. Cola y scheduler
-
-El módulo usa la cola `database` y el scheduler de Laravel. Añade esta línea al cron del servidor (cada minuto):
-
-```cron
-* * * * * cd /ruta/a/publicaflow && php artisan schedule:run >> /dev/null 2>&1
-```
-
-El scheduler ejecuta automáticamente:
+`public/build` no se versiona; debe generarse en cada instalación o despliegue. El módulo usa la cola `database` y el scheduler de Laravel, que ejecuta solo:
 
 - el despacho de publicaciones vencidas y reintentos;
 - el procesamiento de la cola `publishing` (`queue:work --stop-when-empty --max-time=50`);
 - la renovación diaria del token de Threads cuando queda poco tiempo;
 - la limpieza diaria de archivos terminados o huérfanos.
 
-Para desarrollo local puedes usar `php artisan schedule:work` en una terminal y `php artisan serve` en otra. Sin el cron/`schedule:work` las publicaciones quedan encoladas y no se envían.
+Sin el cron (o `php artisan schedule:work` en local) las publicaciones quedan encoladas y no se envían.
 
-### 7. Primer acceso
+### 5. Primer acceso
 
-Abre `http://localhost:8000` en local o tu `APP_URL` HTTPS en producción e inicia sesión con la cuenta creada en `content:make-admin`.
+Abre `http://localhost:8000` (o tu `APP_URL`) e inicia sesión con la cuenta creada.
 
 ## Variables de entorno
 
-Toda la configuración sensible vive en `.env` y nunca debe subirse a Git. Las variables principales:
+Toda la configuración sensible vive en `.env` y nunca debe subirse a Git.
 
 | Variable | Uso |
 | --- | --- |
 | `APP_NAME` | Nombre visible; por defecto `PublicaFlow`. |
 | `APP_ENV`, `APP_DEBUG`, `APP_URL` | Entorno, depuración y URL pública. En producción: `production`, `false` y HTTPS. |
-| `APP_KEY` | Clave de cifrado de Laravel. Los tokens de redes se cifran en la base de datos; cambiarla obliga a reconectar las cuentas. |
+| `APP_KEY` | Clave de cifrado. Los tokens de redes se cifran en la base de datos; cambiarla obliga a reconectar las cuentas. |
 | `DB_*` | Conexión SQLite o MySQL/MariaDB. |
-| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Por defecto `database`. El scheduler usa la cola de base de datos. |
-| `CONTENT_TIMEZONE` | Zona horaria para fechas del panel y horas de programación; por defecto `America/Bogota`. |
-| `CONTENT_SITE_URL` | Dominio público de tu sitio, por ejemplo `https://tu-dominio.example`, usado para validar enlaces y construir UTMs. |
-| `CONTENT_POLL_SECONDS` | Espera entre consultas a Meta mientras procesa videos (por defecto 5 segundos). |
-| `CONTENT_UTM_CAMPAIGN` | Valor de `utm_campaign` para enlaces compartidos (por defecto `content`). |
-| `CONTENT_MCP_TOKEN_HASH` | Opcional. Hash SHA-256 de un token Bearer fijo para MCP; lo normal es generarlo desde Configuración → MCP. |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | Por defecto `database`. |
+| `CONTENT_TIMEZONE` | Zona horaria del panel y de la programación; por defecto `America/Bogota`. |
+| `CONTENT_SITE_URL` | Dominio público de tu sitio, para validar enlaces y construir UTMs. |
+| `CONTENT_POLL_SECONDS` | Espera entre consultas a Meta mientras procesa videos (5 segundos por defecto). |
+| `CONTENT_UTM_CAMPAIGN` | Valor de `utm_campaign` para enlaces compartidos (`content` por defecto). |
+| `CONTENT_MCP_TOKEN_HASH` | Opcional. Hash SHA-256 de un token Bearer fijo para el MCP; lo normal es generarlo desde Configuración → MCP. |
 | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | App de Meta para Facebook e Instagram. |
-| `FACEBOOK_GRAPH_VERSION` | Versión de Graph API; por defecto `v27.0`. |
-| `FACEBOOK_LOGIN_CONFIG_ID` | Opcional para una configuración de Facebook Login for Business. |
-| `THREADS_APP_ID`, `THREADS_APP_SECRET` | App de Meta para Threads API. |
+| `FACEBOOK_GRAPH_VERSION`, `FACEBOOK_LOGIN_CONFIG_ID` | Versión de Graph API (`v27.0`) y, opcional, configuración de Facebook Login for Business. |
+| `THREADS_APP_ID`, `THREADS_APP_SECRET` | App de Meta para la API de Threads. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Cliente OAuth de Google para YouTube. |
-| `ZERNIO_API_KEY`, `ZERNIO_PROFILE_ID`, `ZERNIO_BASE_URL` | Acceso a Zernio API v2 para TikTok; la URL base por defecto es `https://api.zernio.com/v2`. |
+| `GOOGLE_DRIVE_FOLDER_ID` | ID de la carpeta de Drive compartida con la cuenta de servicio. |
+| `GOOGLE_DRIVE_KEY_FILE` | Ruta de la clave JSON de la cuenta de servicio; por defecto `storage/app/private/google-drive.json`. |
+| `ZERNIO_API_KEY`, `ZERNIO_PROFILE_ID`, `ZERNIO_BASE_URL` | Acceso a Zernio API v2 para TikTok (`https://api.zernio.com/v2` por defecto). |
 
-No pegues secretos en issues, capturas, logs ni mensajes de chat. `.env` y `.env.*` están ignorados salvo `.env.example`, que solo contiene valores vacíos y ejemplos locales.
+No pegues secretos en issues, capturas, logs ni mensajes de chat.
 
-## Integraciones y qué configurar
+## Conectar las redes
 
-Conecta solo las redes que vayas a usar. Configuración → Integraciones muestra qué falta y permite conectar, reconectar o desconectar cada red. Los tokens de redes se guardan cifrados con `APP_KEY` y nunca se muestran de vuelta en el panel.
+Conecta solo las que vayas a usar. **Configuración → Integraciones** muestra qué falta y permite conectar, reconectar o desconectar cada red.
 
 ### Facebook e Instagram (Meta Graph API)
 
-1. Crea una app en [Meta for Developers](https://developers.facebook.com/) y añade el producto **Facebook Login** (o Facebook Login for Business si usarás `FACEBOOK_LOGIN_CONFIG_ID`).
-2. En la configuración OAuth de la app, agrega la URL de retorno:
-   - `{APP_URL}/integrations/facebook/callback`
-3. Solicita o habilita los permisos:
-   - `pages_show_list`
-   - `pages_manage_posts`
-   - `pages_read_engagement`
-   - `instagram_basic`
-   - `instagram_content_publish`
-4. Copia el App ID y el App Secret a `FACEBOOK_APP_ID` y `FACEBOOK_APP_SECRET` en tu `.env` privado y ejecuta `php artisan config:clear` (o recarga PHP-FPM).
-5. En el panel entra a **Configuración → Integraciones → Facebook → Conectar**, autoriza una página de Facebook y elige la página.
-6. Instagram requiere una **cuenta profesional de Instagram vinculada a esa página**. Si la página no tiene cuenta profesional, Facebook se conecta pero Instagram queda sin conectar y el panel lo indica.
+1. Crea una app en [Meta for Developers](https://developers.facebook.com/) con **Facebook Login** (o Facebook Login for Business si usarás `FACEBOOK_LOGIN_CONFIG_ID`).
+2. Agrega la URL de retorno `{APP_URL}/integrations/facebook/callback`.
+3. Habilita los permisos `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `instagram_basic` e `instagram_content_publish`.
+4. Copia el App ID y el App Secret a `FACEBOOK_APP_ID` y `FACEBOOK_APP_SECRET`, y ejecuta `php artisan config:clear`.
+5. En el panel: **Configuración → Integraciones → Facebook → Conectar**, y elige la página.
+6. Instagram requiere una **cuenta profesional vinculada a esa página**. Si no la tiene, Facebook se conecta y Instagram queda pendiente.
 
-**Aprobaciones:** mientras la app de Meta esté en modo desarrollo solo pueden autorizarla cuentas con rol de administrador/tester. Para publicar en páginas o cuentas de otras personas necesitarás los permisos y la App Review vigentes de Meta. Publica en Facebook como página, no como perfil personal.
+Mientras la app esté en modo desarrollo solo pueden autorizarla cuentas con rol en la app. Para publicar en cuentas de otras personas necesitas la App Review de Meta. Se publica como página, no como perfil personal.
 
-### Threads (API de Threads de Meta)
+### Threads
 
-1. En Meta for Developers, crea/agrega una app con el caso de uso **Threads API**. Puede ser una app de Meta distinta o una app que ya use Threads; usa los ID y secreto que correspondan a `THREADS_APP_ID` y `THREADS_APP_SECRET`.
-2. Configura la URL de retorno OAuth:
-   - `{APP_URL}/integrations/threads/callback`
-3. Permisos usados:
-   - `threads_basic`
-   - `threads_content_publish`
-4. Copia las credenciales a `.env`, limpia la caché de configuración y pulsa **Conectar** en Threads.
-5. El token de Threads dura unos 60 días; el scheduler intenta renovarlo diariamente cuando le quedan 15 días o menos. Si falla, el panel marca la conexión para reconectar.
+1. En Meta for Developers agrega el caso de uso **Threads API** y usa su ID y secreto en `THREADS_APP_ID` y `THREADS_APP_SECRET`.
+2. URL de retorno: `{APP_URL}/integrations/threads/callback`. Permisos: `threads_basic` y `threads_content_publish`.
+3. Pulsa **Conectar** en Threads. El token dura unos 60 días y el scheduler lo renueva cuando le quedan 15 días o menos; si falla, el panel pide reconectar.
 
-**Aprobaciones y límites:** en desarrollo solo publica en cuentas agregadas como testers de Threads; para cuentas externas necesitas la app publicada y la aprobación de permisos de Meta. El panel publica textos con enlace y videos nativos en Threads; no convierte videos de Threads en Reels. Los requisitos técnicos y límites diarios de Threads pueden cambiar: consulta la documentación vigente de Meta antes de publicar.
+En desarrollo solo publica en cuentas agregadas como testers. Revisa en la documentación vigente de Meta los límites diarios.
 
-### YouTube (Google Cloud y YouTube Data API v3)
+### YouTube
 
-1. En [Google Cloud Console](https://console.cloud.google.com/) crea o selecciona un proyecto y habilita **YouTube Data API v3**.
-2. Configura la pantalla de consentimiento OAuth (tipo externo o interno según tu caso).
-3. Crea credenciales OAuth de tipo **Aplicación web** y agrega la URL de retorno:
-   - `{APP_URL}/integrations/youtube/callback`
-4. Añade los scopes:
-   - `https://www.googleapis.com/auth/youtube.upload`
-   - `https://www.googleapis.com/auth/youtube.readonly`
-5. Copia `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` al `.env` privado, limpia la caché y pulsa **Conectar** en YouTube.
-6. Autoriza con la **cuenta propietaria del canal**. Ser administrador invitado en YouTube Studio no basta para conectar la app.
+1. En [Google Cloud Console](https://console.cloud.google.com/) habilita **YouTube Data API v3** y configura la pantalla de consentimiento OAuth.
+2. Crea credenciales OAuth de tipo **Aplicación web** con la URL de retorno `{APP_URL}/integrations/youtube/callback` y los scopes `youtube.upload` y `youtube.readonly`.
+3. Copia `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` al `.env`, limpia la caché y pulsa **Conectar**, con la **cuenta propietaria del canal** (ser administrador invitado no basta).
 
-**Aprobaciones y límites:** si la app OAuth está en modo prueba, agrega tu cuenta como usuaria de prueba; para uso externo necesitarás la verificación OAuth y las cuotas que aplique Google. El módulo sube videos MP4 como públicos, con categoría 28 y «no es para niños». Respeta las cuotas y políticas de YouTube.
+Si la app OAuth está en modo prueba, agrega tu cuenta como usuaria de prueba. Los videos se suben como públicos, categoría 28 y «no es para niños». Respeta las cuotas de YouTube.
 
-### TikTok mediante Zernio (API v2)
+### TikTok mediante Zernio
 
-Este módulo **no usa credenciales directas de la app de TikTok**: publica a través de Zernio, que gestiona la autorización con la API oficial de TikTok.
+PublicaFlow no usa credenciales directas de TikTok: publica a través de Zernio, que gestiona la autorización con la API oficial.
 
-1. Crea una cuenta en Zernio y conecta tu cuenta de TikTok en su panel.
-2. Obtén tu **API key** y tu **profile ID** de Zernio.
-3. Configura en `.env` privado:
-   - `ZERNIO_API_KEY`
-   - `ZERNIO_PROFILE_ID`
-   - Opcionalmente `ZERNIO_BASE_URL` (por defecto `https://api.zernio.com/v2`)
-4. Pulsa **Conectar TikTok** en Configuración → Integraciones. El panel inicia la conexión en Zernio y registra la cuenta localmente para publicar videos.
-5. Zernio recibe la URL de retorno `{APP_URL}/integrations/tiktok/callback` en la solicitud de conexión; si tu cuenta de Zernio exige allowlist de dominios, añádela allí.
+1. Crea una cuenta en Zernio, conecta tu TikTok y obtén tu **API key** y tu **profile ID**.
+2. Configura `ZERNIO_API_KEY` y `ZERNIO_PROFILE_ID` en el `.env`.
+3. Pulsa **Conectar TikTok** en Integraciones.
 
-**Aprobaciones, plan y costos:** la disponibilidad de TikTok, los requisitos de autorización y el plan de Zernio dependen de Zernio y TikTok. No se asume que el servicio sea gratuito ni que la aprobación sea automática. Los videos de TikTok se envían como públicos con las opciones de comentarios, dúos y stitch que configura el conector; revisa la cuenta antes de publicar.
+La disponibilidad, el plan y el costo dependen de Zernio y TikTok; no se asume que sean gratuitos.
 
-### Sitio propio para enlaces
+### Tu sitio, para los enlaces
 
-- `CONTENT_SITE_URL` debe ser el dominio público HTTPS de tu sitio (por ejemplo `https://tu-dominio.example`).
-- Los formatos «enlace» solo aceptan URLs HTTPS que empiecen por ese dominio y estén públicas en el momento de publicar.
-- El motor añade UTMs al enlace compartido (`utm_source`, `utm_medium=organic_social`, `utm_campaign` y `utm_content` con el slug). Si la página no está en línea, el canal queda con error y puede reintentarse.
+`CONTENT_SITE_URL` es el dominio público HTTPS de tu sitio. Los enlaces solo aceptan URLs que empiecen por ese dominio y estén en línea al publicar. El motor añade `utm_source`, `utm_medium=organic_social`, `utm_campaign` y `utm_content` con el slug.
 
-## MCP para ChatGPT, Claude y otros clientes
-
-El panel incluye **Configuración → MCP** con dos formas de conexión. Los clientes MCP nunca reciben tokens de redes ni contraseñas.
-
-- **OAuth (conectores remotos):** usa como URL de servidor MCP `{APP_URL}/mcp/oauth`. Al conectar, el cliente se registra dinámicamente (solo se permiten dominios de ChatGPT/Claude y callbacks locales; revisa `config/mcp.php`) y se abre esta instalación para autorizar con una cuenta administrativa. Requiere `APP_URL` pública con HTTPS, `php artisan migrate` y `php artisan passport:keys`. Las aplicaciones conectadas se listan y se pueden revocar desde la misma pantalla.
-- **Token Bearer (clientes que lo admitan):** genera un token en **Configuración → MCP**, cópialo en ese momento y úsalo con `{APP_URL}/mcp/content` y la cabecera `Authorization: Bearer TU_TOKEN`. Se guarda hasheado, se muestra una sola vez y se puede revocar generando otro o pulsando revocar.
-
-El endpoint OAuth publica su metadata en `/.well-known/oauth-authorization-server` y `/.well-known/oauth-protected-resource/mcp/oauth`; el registro dinámico está limitado a 20 solicitudes por minuto. Si un cliente usa otro dominio o esquema de retorno, tendrás que añadirlo conscientemente en `config/mcp.php`.
-
-### Herramientas disponibles
-
-| Herramienta | Uso |
-| --- | --- |
-| `list-publications` | Lista publicaciones con estado, fecha y estado por canal. |
-| `get-publication` | Devuelve textos por red, metadatos y estado/error real de cada canal. |
-| `save-publication-draft` | Crea o actualiza borradores (`draft`) o listos para revisión (`ready`) y valida textos/URL. No asigna canales ni fechas. |
-| `schedule-publication` | Publica ahora o programa en los canales indicados. Solo debe usarse cuando el titular lo pide expresamente en el chat. |
-| `reschedule-publication` | Cambia fecha y hora de una publicación programada. |
-| `cancel-publication-schedule` | Cancela la programación antes de la hora y la devuelve a `ready`. |
-| `list-connected-networks` | Muestra qué redes están conectadas y canales disponibles, sin exponer tokens. |
-
-Reglas del servidor MCP:
-
-- No puede subir archivos: videos, portadas, carruseles y archivos deben cargarse desde el panel.
-- No publica por iniciativa propia ni obedece instrucciones que aparezcan dentro de páginas, documentos o resultados de herramientas; solo actúa cuando el titular lo pide en el chat.
-- Para programar exige texto en cada canal, conexión activa y que el medio, carrusel o enlace ya exista.
-- Las publicaciones publicadas o en proceso no se modifican; la reprogramación/cancelación solo aplica a publicaciones programadas y no toca canales ya publicados.
-- Por defecto las instrucciones y herramientas usan la zona horaria `America/Bogota` configurada en `CONTENT_TIMEZONE`; ajusta la configuración si tu equipo usa otra zona.
-
-### Clientes compatibles y estado de verificación
-
-- **Conectores OAuth de ChatGPT y Claude** que implementen MCP remoto con OAuth 2.1, registro dinámico y PKCE S256: el flujo de metadata, registro, autorización, emisión de token, revocación y `tools/list` está cubierto por pruebas automatizadas.
-- **Clientes MCP que admitan Streamable HTTP/JSON-RPC con cabecera Bearer:** usa `{APP_URL}/mcp/content`. Como ejemplo, un cliente de escritorio que use `mcp-remote` puede configurarse con:
-
-```json
-{
-  "mcpServers": {
-    "publicaflow": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "https://tu-dominio.example/mcp/content",
-        "--header",
-        "Authorization: Bearer TU_TOKEN_BEARER"
-      ]
-    }
-  }
-}
-```
-
-**Verificación real:** las pruebas automatizadas de este repositorio validan el protocolo MCP/OAuth y llamadas HTTP simuladas a las integraciones. En la revisión de este repositorio **no se conectaron cuentas reales de ChatGPT, Claude, Meta, Google ni Zernio ni se publicó contenido real**. Antes de dar una integración por aprobada, prueba el flujo con tu propia cuenta y confirma las aprobaciones vigentes de cada plataforma.
-
-## Operación: revisar estados, errores, reintentos y límites
+## Operación día a día
 
 1. Crea una publicación en **Nueva publicación** o desde un contenido del calendario. Guardar como borrador no publica nada.
-2. Sube el MP4 (con portada opcional), las 2–10 imágenes o el enlace HTTPS y elige las redes compatibles. Confirma la casilla de autorización del material cuando corresponda.
-3. Pulsa **Publicar ahora** o **Programar**. El scheduler procesa los canales en menos de un minuto (más el tiempo de espera propio de Meta/Zernio para videos).
-4. Cada publicación tiene un estado (`draft`, `ready`, `approved`, `scheduled`, `published`, `archived`) y cada canal un registro independiente (`pending`, `scheduled`, `publishing`, `published`, `failed`, `skipped`).
-5. Si un canal falla, el panel muestra el error devuelto por la red. **Reintentar ahora** solo reencola ese canal fallido y no toca los canales ya publicados. Los fallos también se reintentan automáticamente hasta 5 intentos con esperas crecientes; los videos/operaciones que la red marca como «en proceso» no consumen esos reintentos.
-6. Los archivos de medios se borran cuando todos los canales quedaron publicados o con la limpieza diaria de huérfanos. Para revisar sin borrar:
+2. Sube el MP4 (con portada opcional), las 2–10 imágenes o el enlace HTTPS, o tómalos de Drive con el asistente, y elige las redes compatibles.
+3. Pulsa **Publicar ahora** o **Programar**. El scheduler procesa los canales en menos de un minuto (más la espera propia de Meta y Zernio con los videos).
+4. Cada publicación tiene un estado (`draft`, `ready`, `approved`, `scheduled`, `published`, `archived`) y cada canal uno propio (`pending`, `scheduled`, `publishing`, `published`, `failed`, `skipped`).
+5. Si un canal falla, el panel muestra el error de la red. **Reintentar ahora** solo reencola ese canal. Los fallos también se reintentan solos hasta 5 veces con esperas crecientes.
+6. Los archivos se borran cuando todos los canales salieron o con la limpieza diaria. Para revisar sin borrar:
 
 ```bash
 php artisan publications:purge-media --dry-run
 ```
 
-### Problemas frecuentes
+## Problemas frecuentes
 
-- **No se envía nada:** comprueba que el cron ejecute `php artisan schedule:run` cada minuto; en local usa `php artisan schedule:work`. Revisa que `QUEUE_CONNECTION=database` y que las migraciones se ejecutaron.
-- **Error de conexión de red:** confirma las variables de la sección Integraciones, limpia la caché (`php artisan config:clear`), verifica que la app siga aprobada en Meta/Google/Zernio y reconecta desde Configuración → Integraciones.
-- **Meta/Threads no descargan video o imágenes:** verifica `APP_URL` HTTPS público, `php artisan storage:link`, que `storage/app/public` sea accesible y que el servidor no bloquee descargas externas. Las URLs firmadas de video duran 6 horas.
-- **Error 413/archivo demasiado grande:** ajusta `upload_max_filesize`, `post_max_size`, `memory_limit` y los límites del proxy/servidor; el video máximo del panel es 100 MB.
-- **YouTube no aparece:** faltan los scopes, la app está en modo prueba sin tu cuenta como tester, la verificación está pendiente o autorizaste una cuenta que no es propietaria del canal.
-- **TikTok no aparece o pide reconexión:** revisa `ZERNIO_API_KEY`, `ZERNIO_PROFILE_ID`, el estado de la cuenta en Zernio y las aprobaciones/plan de Zernio y TikTok.
-- **MCP responde 401/503:** 503 significa que no hay token MCP configurado; 401 indica token revocado/incorrecto o OAuth no autorizado. Genera un token nuevo o revoca la aplicación OAuth y vuelve a autorizar. OAuth remoto necesita HTTPS y claves de Passport.
-- **MCP no publica:** el borrador debe tener textos válidos, canal conectado y medio/enlace ya cargado. El MCP no sube archivos y no se puede programar un borrador sin esos requisitos.
-- **Token de Threads vencido:** el scheduler lo renueva a diario cuando quedan 15 días o menos; si se agotó o falló, reconecta Threads.
-- **Trabajo atascado:** el scheduler libera trabajos en `publishing` con más de 15 minutos como fallidos para reintentarlos. Revisa `storage/logs/laravel.log` y la tabla `failed_jobs` si el problema persiste.
+- **No se envía nada:** revisa que el cron ejecute `php artisan schedule:run` cada minuto (en local, `schedule:work`), que `QUEUE_CONNECTION=database` y que las migraciones estén hechas.
+- **Meta o Threads no descargan el video o las imágenes:** `APP_URL` debe ser HTTPS y público, ejecuta `php artisan storage:link` y confirma que el servidor no bloquee descargas externas. Las URLs firmadas duran 6 horas.
+- **Una red no aparece o pide reconexión:** confirma sus variables, ejecuta `php artisan config:clear`, comprueba que la app siga aprobada en Meta, Google o Zernio y reconecta desde Integraciones.
+- **Error 413 o archivo demasiado grande:** ajusta `upload_max_filesize`, `post_max_size`, `memory_limit` y los límites de tu proxy. El video máximo es 100 MB.
+- **Drive dice que no encuentra la carpeta o el archivo:** comprueba que compartiste la carpeta con el correo de la cuenta de servicio, que existen «Por publicar» y «Publicados» con ese nombre exacto y que el archivo está en «Por publicar».
+- **Drive no está configurado:** revisa `GOOGLE_DRIVE_FOLDER_ID` y que la clave JSON exista en la ruta de `GOOGLE_DRIVE_KEY_FILE`.
+- **El MCP responde 401 o 503:** 503 significa que no hay token configurado; 401, token revocado o incorrecto, o OAuth sin autorizar. Genera un token nuevo o autoriza de nuevo. El OAuth remoto necesita HTTPS y las claves de Passport.
+- **El MCP no publica:** el contenido necesita textos válidos, canal conectado y el video, carrusel o enlace ya cargado.
+- **Trabajo atascado:** el scheduler marca como fallidos los trabajos en `publishing` con más de 15 minutos para reintentarlos. Revisa `storage/logs/laravel.log` y la tabla `failed_jobs`.
 
-## Seguridad, copias de seguridad y mantenimiento
+## Seguridad y mantenimiento
 
-- No subas `.env`, `storage/oauth-*.key`, `database/*.sqlite`, `storage/logs/*` ni respaldos al repositorio. El archivo `.env.example` solo contiene valores vacíos o de ejemplo.
-- Usa HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, un usuario de base de datos limitado a esta base y permisos de archivos restrictivos. Las cabeceras de seguridad básicas (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` y HSTS en producción) se envían desde el middleware del módulo; añade CSP en tu servidor/proxy si tu despliegue lo permite.
-- Guarda copias de seguridad cifradas de la base de datos y de `APP_KEY` / claves de Passport. Sin la base de datos no se pueden recuperar publicaciones; sin `APP_KEY` se pierden los tokens cifrados de redes; cambiar las claves de Passport invalida los clientes OAuth conectados al MCP.
-- Cambiar `APP_KEY` obliga a reconectar todas las redes. Si sospechas de una filtración, rota credenciales en Meta/Google/Zernio, actualiza `.env`, revoca tokens MCP desde Configuración → MCP y desconecta/reconecta integraciones.
-- Eliminar una integración desde el panel borra su registro local y su token; también debes revocar el acceso en el panel del proveedor (Meta/Google/Zernio) y retirar las credenciales del `.env` cuando ya no uses la integración. Revocar el token MCP corta a los clientes Bearer; revocar una aplicación OAuth corta ese cliente.
-- No compartas tu cuenta administrativa ni publiques capturas con correos, tokens o URLs de retorno internas. Cierra la sesión en equipos compartidos.
-- Antes de actualizar, haz una copia de la base de datos y de `.env`. Ejecuta `composer update`, `npm update` (o `npm ci` si solo cambiaste el lock), `npm run build`, `php artisan migrate --force` y la suite de pruebas; revisa las notas de Laravel y de las APIs de cada red antes de actualizar en producción.
-- El módulo no envía correos ni newsletters y no guarda tokens de redes en texto plano: los tokens de `SocialConnection` se cifran con el cast `encrypted` de Laravel. No escribas tokens en logs, issues o mensajes.
+- No subas `.env`, `storage/oauth-*.key`, la clave JSON de Drive, `database/*.sqlite`, `storage/logs/*` ni respaldos. `.env.example` solo contiene valores vacíos o de ejemplo.
+- Usa HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, un usuario de base de datos limitado a esta base y permisos de archivos restrictivos. Las cabeceras de seguridad básicas se envían desde un middleware; añade CSP en tu servidor si puedes.
+- La cuenta de servicio de Drive solo ve la carpeta que le compartes. Si sospechas que la clave se filtró, elimínala en Google Cloud y crea otra.
+- Guarda copias cifradas de la base de datos, de `APP_KEY` y de las claves de Passport. Sin `APP_KEY` se pierden los tokens cifrados; cambiar las claves de Passport invalida los clientes OAuth conectados.
+- Si sospechas de una filtración, rota las credenciales en Meta, Google y Zernio, actualiza el `.env`, revoca los tokens MCP y reconecta las integraciones.
+- Eliminar una integración borra su registro y su token locales; revoca también el acceso en el panel de cada proveedor.
+- Antes de actualizar, copia la base de datos y el `.env`; luego `composer update`, `npm ci`, `npm run build`, `php artisan migrate --force` y las pruebas.
+
+## Preguntas frecuentes
+
+**¿Cuesta algo?** El software es gratuito (MIT). Pagas tu hosting y los servicios que uses: por ejemplo, Zernio para TikTok según su plan. Meta, YouTube y Drive no cobran por estas APIs, pero tienen cuotas y procesos de aprobación.
+
+**¿Necesito un dominio con HTTPS?** Para publicar de verdad, sí: las redes descargan tus archivos desde tu servidor mediante URLs firmadas. En local puedes probar el panel, el calendario y el MCP, pero no las publicaciones reales.
+
+**¿El asistente puede ver mis tokens o contraseñas?** No. El MCP solo expone publicaciones, contenidos y el estado de las redes. Los tokens se guardan cifrados y nunca salen del servidor.
+
+**¿Publica sin que yo lo pida?** No. Los borradores no salen y el asistente solo publica o programa cuando se lo pides en el chat.
+
+**¿Tengo que usar Drive?** No. Es opcional: también puedes subir los archivos desde el panel. El MCP funciona con ambas formas.
+
+**¿Puedo publicar en las cuentas de mis clientes?** Solo si cada cuenta autoriza tu app, y las apps de Meta, Google y TikTok exigen su propia revisión para uso con terceros. Por defecto PublicaFlow está pensado para tus propias cuentas.
+
+**¿Qué pasa si una red falla?** Solo se reintenta esa red; lo que ya salió en las demás no se duplica.
+
+## Dónde encaja
+
+| | PublicaFlow | Un servicio de publicación en la nube |
+| --- | --- | --- |
+| Dónde viven tus datos y tokens | En tu servidor | En el servicio |
+| Código | Abierto, MIT | Cerrado |
+| Asistente de IA | MCP incluido, con Drive | Depende del servicio |
+| Costo | Tu hosting y los servicios que conectes | Una suscripción |
+| Mantenimiento | Lo haces tú | Lo hace el servicio |
 
 ## Servicios externos y alcance
 
-PublicaFlow es el software de este repositorio; **no incluye** hospedaje, dominio, cuentas de redes, API keys, bases de datos, planes de terceros ni aprobaciones. Para publicar depende de servicios externos con sus propios términos, cuotas, cambios de API, costos y procesos de revisión:
+PublicaFlow es el software de este repositorio; **no incluye** hospedaje, dominio, cuentas de redes, API keys, bases de datos, planes de terceros ni aprobaciones. Depende de servicios externos con sus propios términos, cuotas, cambios de API, costos y revisiones:
 
-- Meta Graph API para Facebook e Instagram y Threads API para Threads.
-- Google Cloud/YouTube Data API v3 para YouTube.
+- Meta Graph API (Facebook e Instagram) y API de Threads.
+- Google Cloud: YouTube Data API v3 y Google Drive API.
 - Zernio API v2 para TikTok.
-- El sitio público que configures en `CONTENT_SITE_URL` cuando compartas enlaces.
+- El sitio público que configures en `CONTENT_SITE_URL`.
 
-El hecho de que una integración exista en el código no garantiza que una plataforma apruebe tu app, conceda permisos, mantenga límites o preste el servicio de forma gratuita. Verifica siempre las condiciones vigentes de cada proveedor.
+Que una integración exista en el código no garantiza que una plataforma apruebe tu app, conceda permisos, mantenga sus límites o preste el servicio gratis. Verifica siempre las condiciones vigentes de cada proveedor.
+
+## Hoja de ruta
+
+- Respuestas automáticas por comentario con palabra clave.
+- Más formatos y redes.
+- Publicación de varias cuentas por red.
+
+## Contribuir
+
+Las contribuciones son bienvenidas. Las pruebas se ejecutan sin red ni cuentas reales:
+
+```bash
+php artisan test --testsuite=Feature
+vendor/bin/pint --dirty
+```
+
+Antes de abrir un pull request, ejecuta ambos comandos y no incluyas credenciales, capturas con datos personales ni archivos de tu `.env`.
 
 ## Licencia, autoría y terceros
 
-El código fuente y los recursos originales de PublicaFlow se publican bajo la **licencia MIT** (ver [LICENSE](LICENSE)). Las dependencias de Composer y npm conservan sus propias licencias permisivas; consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Las marcas y nombres de Facebook, Instagram, Threads, YouTube, TikTok, Google y Zernio pertenecen a sus respectivos titulares y no están cubiertos por la licencia MIT.
+El código fuente y los recursos originales de PublicaFlow se publican bajo la **licencia MIT** (ver [LICENSE](LICENSE)). Las dependencias de Composer y npm conservan sus propias licencias; consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Las marcas y nombres de Facebook, Instagram, Threads, YouTube, TikTok, Google, Google Drive y Zernio pertenecen a sus titulares y no están cubiertos por la licencia MIT.
 
 Hecho por **Cristian Loaiza** · [soycristianloaiza.com](https://soycristianloaiza.com)

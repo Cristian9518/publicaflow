@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'content_id', 'title', 'slug', 'page_url', 'category', 'summary',
     'facebook_copy', 'instagram_copy', 'threads_copy', 'youtube_title', 'youtube_copy', 'tiktok_copy',
-    'image_path', 'image_alt', 'media_path', 'slides', 'status', 'scheduled_at', 'created_by',
+    'image_path', 'image_alt', 'media_path', 'drive_file_id', 'drive_slide_ids', 'slides', 'status', 'scheduled_at', 'created_by',
 ])]
 class Publication extends Model
 {
@@ -56,7 +56,7 @@ class Publication extends Model
 
     protected function casts(): array
     {
-        return ['scheduled_at' => 'immutable_datetime', 'slides' => 'array'];
+        return ['scheduled_at' => 'immutable_datetime', 'slides' => 'array', 'drive_slide_ids' => 'array'];
     }
 
     public function targets(): HasMany

@@ -14,6 +14,11 @@ return [
         'app_secret' => env('THREADS_APP_SECRET', ''),
     ],
 
+    'drive' => [
+        'folder_id' => env('GOOGLE_DRIVE_FOLDER_ID', ''),
+        'key_file' => env('GOOGLE_DRIVE_KEY_FILE') ?: storage_path('app/private/google-drive.json'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID', ''),
         'client_secret' => env('GOOGLE_CLIENT_SECRET', ''),
