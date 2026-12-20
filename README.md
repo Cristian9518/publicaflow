@@ -2,6 +2,48 @@
 
 Aplicación independiente en Laravel 13 para planificar, preparar, revisar y publicar contenido en tus propias cuentas de redes sociales. Cada persona o equipo instala su propia copia, configura sus credenciales y conecta sus cuentas desde el panel. El paquete no incluye cuentas, tokens, dominios, credenciales ni datos de terceros.
 
+## Así fluye una publicación
+
+Desde el calendario o un cliente MCP, preparas el contenido, eliges un formato y seleccionas los canales compatibles. PublicaFlow crea y sigue cada publicación por separado.
+
+```mermaid
+flowchart TB
+    A["Planifica<br/>Calendario editorial o cliente MCP"] --> B{"Elige el formato"}
+    B -->|"Video MP4"| V["Video"]
+    B -->|"Carrusel"| C["Carrusel"]
+    B -->|"Enlace HTTPS"| L["Enlace a tu sitio"]
+
+    V --> D["Selecciona canales compatibles"]
+    C --> D
+    L --> D
+
+    D --> E["Revisa los copies por red"]
+    E --> F["Aprueba y programa"]
+    F --> G["Cola persistente<br/>un estado por canal"]
+
+    G --> M["Facebook e Instagram<br/>Meta"]
+    G --> T["Threads<br/>video nativo, carrusel o enlace"]
+    G --> Y["YouTube<br/>video"]
+    G --> Z["TikTok<br/>mediante Zernio"]
+
+    M --> S["Registra el resultado de cada canal"]
+    T --> S
+    Y --> S
+    Z --> S
+
+    S -->|Publicado| P["Queda registrado"]
+    S -->|Error| R["Reintenta ese canal<br/>sin duplicar los ya publicados"]
+
+    classDef step fill:#151F29,color:#ffffff,stroke:#FACC15,stroke-width:2px;
+    classDef format fill:#202C37,color:#ffffff,stroke:#718096,stroke-width:1px;
+    classDef result fill:#FACC15,color:#151F29,stroke:#151F29,stroke-width:1px;
+    class A,D,E,F,G,M,T,Y,Z,S step;
+    class V,C,L format;
+    class P,R result;
+```
+
+Cada formato solo aparece en los canales que lo admiten. Un error en una red no vuelve a publicar lo que ya salió correctamente en las demás.
+
 La interfaz usa una identidad visual propia de PublicaFlow (azul noche `#151F29`, amarillo `#FACC15` y blanco), con crédito de autoría a Cristian Loaiza en el acceso.
 
 ## Qué incluye
