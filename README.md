@@ -2,6 +2,11 @@
 
 Aplicación independiente en Laravel 13 para planificar, preparar, revisar y publicar contenido en tus propias cuentas de redes sociales. Cada persona o equipo instala su propia copia, configura sus credenciales y conecta sus cuentas desde el panel. El paquete no incluye cuentas, tokens, dominios, credenciales ni datos de terceros.
 
+<p align="center">
+  <img src="assets/publicaflow-flow.gif" alt="Animación del flujo de PublicaFlow: planificar, preparar, revisar, programar y publicar contenido en canales compatibles, con estado y reintentos por canal." width="960">
+</p>
+
+
 ## Así fluye una publicación
 
 Desde el calendario o un cliente MCP, preparas el contenido, eliges un formato y seleccionas los canales compatibles. PublicaFlow crea y sigue cada publicación por separado.
