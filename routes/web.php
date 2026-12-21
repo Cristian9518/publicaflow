@@ -22,7 +22,7 @@ Route::get('/publications/{publication}/video.mp4', PublicationVideoController::
     ->middleware('signed')
     ->name('publications.video');
 
-Route::get('/publications/{publication}/slides/{index}.jpg', PublicationSlideController::class)
+Route::get('/publications/{publication}/slides/{index}', PublicationSlideController::class)
     ->whereNumber('index')
     ->middleware('signed')
     ->name('publications.slide');
