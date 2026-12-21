@@ -125,12 +125,17 @@ class CarouselPublishingTest extends TestCase
         Http::fake([
             'graph.threads.net/v1.0/777/threads' => Http::sequence()->push(['id' => 'I1'])->push(['id' => 'I2'])->push(['id' => 'I3'])->push(['id' => 'CAR']),
             'graph.threads.net/v1.0/777/threads_publish' => Http::response(['id' => 'T9']),
+            'graph.threads.net/v1.0/I*' => Http::sequence()->push(['status' => 'IN_PROGRESS'])->push(['status' => 'FINISHED'])->push(['status' => 'FINISHED'])->push(['status' => 'FINISHED'])->push(['status' => 'FINISHED']),
             'graph.threads.net/v1.0/T9*' => Http::response(['permalink' => 'https://www.threads.net/@demo/post/XYZ']),
         ]);
         $target = $this->target('threads_carousel');
 
         PublishPublicationTarget::dispatchSync($target->id);
         $this->assertSame('scheduled', $target->fresh()->status);
+        $this->assertStringContainsString('procesando las imágenes', $target->fresh()->last_error);
+        Http::assertNotSent(fn (Request $request) => ($request['media_type'] ?? null) === 'CAROUSEL');
+
+        PublishPublicationTarget::dispatchSync($target->id);
         $this->assertStringContainsString('30 segundos', $target->fresh()->last_error);
         Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/threads_publish'));
 

@@ -213,7 +213,8 @@ class ThreadsApi
         $error = $response->json('error') ?? [];
 
         throw new ThreadsApiException(
-            'Threads respondió: '.mb_substr((string) ($error['message'] ?? 'error '.$response->status()), 0, 300),
+            'Threads respondió: '.mb_substr((string) ($error['message'] ?? 'error '.$response->status()), 0, 300)
+                .(filled($error['error_user_msg'] ?? null) ? ' ('.mb_substr((string) $error['error_user_msg'], 0, 200).')' : ''),
             (int) ($error['code'] ?? 0),
         );
     }
