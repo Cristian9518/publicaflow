@@ -306,6 +306,15 @@
             <button class="button button--accent" type="submit" name="action" value="publish_now" data-confirm="¿Publicar ahora en las redes marcadas? Saldrá en menos de un minuto."><x-icon name="send" /> Publicar ahora</button>
             <button class="button button--secondary" type="submit" name="action" value="schedule"><x-icon name="calendar" /> Programar</button>
             <button class="button button--ghost" type="submit" name="action" value="draft"><x-icon name="bookmark" /> Guardar borrador</button>
+            @if(! $isNew && ! $publication->targets->contains(fn ($target) => in_array($target->status, ['published', 'publishing'], true)))
+                <button class="button button--danger" type="submit" form="delete-publication">Eliminar</button>
+            @endif
         </div>
     </form>
+
+    @unless($isNew)
+        <form id="delete-publication" method="post" action="{{ route('composer.destroy', $publication) }}" data-confirm="¿Eliminar esta publicación del panel? No se puede deshacer.">
+            @csrf @method('DELETE')
+        </form>
+    @endunless
 @endsection

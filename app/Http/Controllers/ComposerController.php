@@ -226,6 +226,19 @@ class ComposerController extends Controller
             : 'En cola para publicarse ahora: en menos de un minuto verás el resultado en cada red.');
     }
 
+    /** Los archivos subidos los retira después la limpieza de huérfanos. */
+    public function destroy(Publication $publication): RedirectResponse
+    {
+        if ($publication->targets()->whereIn('status', ['published', 'publishing'])->exists()) {
+            return redirect()->route('composer.edit', $publication)
+                ->with('error', 'No se puede eliminar: ya salió o está saliendo en alguna red.');
+        }
+
+        $publication->delete();
+
+        return redirect()->route('contents.index')->with('status', 'Publicación eliminada.');
+    }
+
     /** @param list<string> $channels */
     private function syncTargets(Publication $publication, array $channels): void
     {

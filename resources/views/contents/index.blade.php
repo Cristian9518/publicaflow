@@ -22,7 +22,7 @@
                 <span class="snapshot-item"><strong>{{ $publicationTotal }}</strong> {{ $publicationLabel }}</span>
                 <span class="snapshot-item snapshot-item--recorded"><strong>{{ $scheduledCount }}</strong> {{ $scheduledLabel }}</span>
                 <span class="snapshot-item snapshot-item--published"><strong>{{ $publishedCount }}</strong> {{ $publishedLabel }}</span>
-                <span class="snapshot-item snapshot-item--pending"><strong>{{ $draftCount }}</strong> {{ $draftLabel }}</span>
+                <a class="snapshot-item snapshot-item--pending" href="#to-schedule-heading"><strong>{{ $draftCount }}</strong> {{ $draftLabel }} · ver</a>
                 <span class="snapshot-item"><strong>{{ $failedTargets }}</strong> con error</span>
             </div>
         </div>
