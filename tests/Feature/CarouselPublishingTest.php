@@ -214,7 +214,6 @@ class CarouselPublishingTest extends TestCase
         $this->post(route('composer.store'), [
             'action' => 'publish_now', 'format' => 'carousel', 'networks' => ['facebook', 'instagram', 'threads'], 'text' => 'Mi carrusel',
             'slides' => [UploadedFile::fake()->image('a.jpg', 800, 800), UploadedFile::fake()->image('b.png', 800, 800), UploadedFile::fake()->image('c.webp', 800, 800)],
-            'media_authorized' => '1',
         ])->assertRedirect()->assertSessionHas('status');
 
         $publication = Publication::query()->firstOrFail();
@@ -229,9 +228,8 @@ class CarouselPublishingTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]));
         $base = ['action' => 'draft', 'format' => 'carousel', 'networks' => ['instagram'], 'text' => 'x'];
 
-        $this->post(route('composer.store'), [...$base, 'slides' => [UploadedFile::fake()->image('a.jpg')], 'media_authorized' => '1'])->assertSessionHasErrors('slides');
-        $this->post(route('composer.store'), [...$base, 'slides' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->image('b.jpg')]])->assertSessionHasErrors('media_authorized');
-        $this->post(route('composer.store'), [...$base, 'slides' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')], 'media_authorized' => '1'])->assertSessionHasErrors('slides.1');
+        $this->post(route('composer.store'), [...$base, 'slides' => [UploadedFile::fake()->image('a.jpg')]])->assertSessionHasErrors('slides');
+        $this->post(route('composer.store'), [...$base, 'slides' => [UploadedFile::fake()->image('a.jpg'), UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')]])->assertSessionHasErrors('slides.1');
 
         $this->assertDatabaseCount('publications', 0);
     }

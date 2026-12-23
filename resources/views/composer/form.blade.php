@@ -186,8 +186,6 @@
                         <p class="field-hint">Idealmente vertical 9:16. Se usa en Facebook, Instagram y TikTok.</p>
                         @error('cover')<p class="field-error">{{ $message }}</p>@enderror
                     </div>
-                    <label class="checkbox-row checkbox-row--panel"><input type="checkbox" name="media_authorized" value="1" @checked(old('media_authorized'))> <span>Confirmo que tengo autorización para publicar este video.</span></label>
-                    @error('media_authorized')<p class="field-error">{{ $message }}</p>@enderror
                 </section>
 
                 <section class="card composer-section" data-format-panel="carousel" aria-labelledby="c-slides" @if($format !== 'carousel') hidden @endif>
@@ -216,8 +214,6 @@
                             @endforeach
                         </div>
                     @endif
-                    <label class="checkbox-row checkbox-row--panel"><input type="checkbox" name="media_authorized" value="1" @checked(old('media_authorized'))> <span>Confirmo que tengo autorización para publicar estas imágenes.</span></label>
-                    @error('media_authorized')<p class="field-error">{{ $message }}</p>@enderror
                 </section>
 
                 <section class="card composer-section" data-format-panel="link" aria-labelledby="c-link" @if($format !== 'link') hidden @endif>

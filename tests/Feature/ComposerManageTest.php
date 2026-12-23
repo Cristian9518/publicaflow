@@ -27,7 +27,7 @@ class ComposerManageTest extends TestCase
     {
         $this->post(route('composer.store'), [
             'action' => 'schedule', 'content_type' => 'video', 'networks' => ['facebook'], 'text' => 'Hola',
-            'media' => UploadedFile::fake()->create('v.mp4', 100, 'video/mp4'), 'media_authorized' => '1',
+            'media' => UploadedFile::fake()->create('v.mp4', 100, 'video/mp4'),
             'schedule_local' => now()->addDays(2)->format('Y-m-d\TH:i'),
         ])->assertSessionHasNoErrors();
 
@@ -46,7 +46,7 @@ class ComposerManageTest extends TestCase
         $this->get(route('composer.edit', $publication))->assertOk()->assertSee('Guardar cambios')->assertSee('Cancelar programación')->assertSee('Eliminar');
 
         $this->put(route('composer.update', $publication), $this->changes([
-            'content_type' => 'carousel', 'media_authorized' => '1',
+            'content_type' => 'carousel',
             'slides' => [UploadedFile::fake()->image('a.png', 400, 500), UploadedFile::fake()->image('b.png', 400, 500)],
         ]))->assertSessionHasNoErrors()->assertSessionMissing('error');
 

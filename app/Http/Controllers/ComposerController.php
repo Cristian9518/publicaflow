@@ -102,7 +102,6 @@ class ComposerController extends Controller
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8000'],
             'slides' => ['nullable', 'array', 'max:'.SlideImage::MAX],
             'slides.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
-            'media_authorized' => [Rule::when($request->hasFile('media') || $request->hasFile('slides'), ['accepted'], ['nullable'])],
             'page_url' => ['nullable', 'url:https', 'max:500', fn (string $attribute, mixed $value, callable $fail) => str_starts_with((string) $value, $siteUrl) || $fail('El enlace debe ser una página del propio sitio.')],
             'schedule_local' => ['nullable', 'date_format:Y-m-d\TH:i', Rule::requiredIf($request->input('action') === 'schedule')],
         ], [
@@ -115,7 +114,6 @@ class ComposerController extends Controller
             'slides.*.image' => 'Cada archivo del carrusel debe ser una imagen (JPG, PNG o WebP).',
             'slides.*.mimes' => 'Cada archivo del carrusel debe ser una imagen (JPG, PNG o WebP).',
             'slides.*.max' => 'Cada imagen puede pesar hasta 8 MB.',
-            'media_authorized.accepted' => 'Confirma que tienes autorización para publicar este contenido.',
             'schedule_local.required' => 'Elige la fecha y hora para programar.',
         ]);
 

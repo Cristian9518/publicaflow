@@ -220,7 +220,6 @@ class ThreadsVideoPublishingTest extends TestCase
             'action' => 'publish_now',
             'publish_channels' => ['threads_video'],
             'media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'),
-            'media_authorized' => '1',
         ])->assertRedirect()->assertSessionHas('status');
 
         $publication = $content->fresh()->publication;
@@ -240,7 +239,6 @@ class ThreadsVideoPublishingTest extends TestCase
             'text' => 'Texto común',
             'text_threads' => 'Texto para Threads',
             'media' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4'),
-            'media_authorized' => '1',
         ])->assertRedirect()->assertSessionHas('status');
 
         $publication = Publication::query()->firstOrFail();

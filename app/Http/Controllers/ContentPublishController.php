@@ -23,12 +23,10 @@ class ContentPublishController extends Controller
             'publish_channels.*' => ['string', Rule::in([...ContentPublication::VIDEO_CHANNELS, ...ContentPublication::SITE_CHANNELS])],
             'page_url' => ['nullable', 'url:https', 'max:500', fn (string $attribute, mixed $value, callable $fail) => str_starts_with((string) $value, $siteUrl) || $fail('El enlace debe ser una página del propio sitio.')],
             'media' => ['nullable', 'file', 'mimes:mp4', 'max:102400'],
-            'media_authorized' => [Rule::when($request->hasFile('media'), ['accepted'], ['nullable'])],
             'schedule_local' => ['nullable', 'date_format:Y-m-d\TH:i', Rule::requiredIf($request->input('action') === 'schedule')],
         ], [
             'publish_channels.required' => 'Elige al menos una red donde publicar.',
             'media.mimes' => 'El video debe ser un MP4.',
-            'media_authorized.accepted' => 'Confirma que tienes autorización para publicar este video.',
             'schedule_local.required' => 'Elige la fecha y hora para programar.',
         ]);
 

@@ -59,7 +59,6 @@ class ContentPublishingTest extends TestCase
             'action' => 'publish_now',
             'publish_channels' => ['facebook_reel', 'instagram_reel', 'threads_video', 'youtube', 'tiktok'],
             'media' => $this->mp4(),
-            'media_authorized' => '1',
         ])->assertRedirect()->assertSessionHas('status');
 
         $publication = Publication::query()->where('content_id', $content->id)->firstOrFail();
@@ -83,7 +82,7 @@ class ContentPublishingTest extends TestCase
 
         $this->put(route('contents.publish', $content), [
             'action' => 'publish_now', 'publish_channels' => ['facebook_reel'], 'copy_facebook' => 'Copy corregido',
-            'media' => $this->mp4(), 'media_authorized' => '1',
+            'media' => $this->mp4(),
         ])->assertSessionHas('status');
 
         $this->assertSame('Copy corregido', $content->fresh()->copy_facebook);
@@ -102,13 +101,11 @@ class ContentPublishingTest extends TestCase
         $this->assertSame(0, $content->publication->targets()->count());
     }
 
-    public function test_a_video_needs_authorization_and_must_be_mp4(): void
+    public function test_an_uploaded_video_must_be_mp4(): void
     {
         $content = $this->content();
 
-        $this->put(route('contents.publish', $content), ['action' => 'publish_now', 'publish_channels' => ['facebook_reel'], 'media' => $this->mp4()])
-            ->assertSessionHasErrors('media_authorized');
-        $this->put(route('contents.publish', $content), ['action' => 'publish_now', 'publish_channels' => ['facebook_reel'], 'media' => UploadedFile::fake()->create('clip.mov', 10, 'video/quicktime'), 'media_authorized' => '1'])
+        $this->put(route('contents.publish', $content), ['action' => 'publish_now', 'publish_channels' => ['facebook_reel'], 'media' => UploadedFile::fake()->create('clip.mov', 10, 'video/quicktime')])
             ->assertSessionHasErrors('media');
     }
 
@@ -135,7 +132,7 @@ class ContentPublishingTest extends TestCase
     {
         $this->connect('facebook');
         $content = $this->content();
-        $payload = ['action' => 'schedule', 'publish_channels' => ['threads_video'], 'media' => $this->mp4(), 'media_authorized' => '1'];
+        $payload = ['action' => 'schedule', 'publish_channels' => ['threads_video'], 'media' => $this->mp4()];
         $this->connect('threads');
 
         $this->put(route('contents.publish', $content), $payload)->assertSessionHasErrors('schedule_local');
