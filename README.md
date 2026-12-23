@@ -410,6 +410,7 @@ La disponibilidad, el plan y el costo dependen de Zernio y TikTok; no se asume q
 1. Crea una publicación en **Nueva publicación** o desde un contenido del calendario. Guardar como borrador no publica nada.
 2. Sube el MP4 (con portada opcional), las 2–10 imágenes o el enlace HTTPS, o tómalos de Drive con el asistente, y elige las redes compatibles.
 3. Pulsa **Publicar ahora** o **Programar**. El scheduler procesa los canales en menos de un minuto (más la espera propia de Meta y Zernio con los videos).
+   Una publicación programada se puede abrir desde el calendario para cambiar tipo, archivos, textos, redes o fecha (**Guardar cambios**), **Cancelar programación** o **Eliminar**. Lo que ya salió en una red no se puede eliminar ni cambiar de tipo.
 4. Cada publicación tiene un estado (`draft`, `ready`, `approved`, `scheduled`, `published`, `archived`) y cada canal uno propio (`pending`, `scheduled`, `publishing`, `published`, `failed`, `skipped`).
 5. Si un canal falla, el panel muestra el error de la red. **Reintentar ahora** solo reencola ese canal. Los fallos también se reintentan solos hasta 5 veces con esperas crecientes.
 6. Los archivos se borran cuando todos los canales salieron o con la limpieza diaria. Para revisar sin borrar:

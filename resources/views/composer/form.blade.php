@@ -5,7 +5,7 @@
     $tz = config('content.timezone');
     $channelLabels = \App\Models\Publication::CHANNELS;
     $selectedNetworks = old('networks', $publication->exists ? $publication->targets->pluck('channel')->map(fn ($channel) => \App\Models\Publication::providerFor($channel))->unique()->values()->all() : []);
-    $format = old('content_type', $publication->page_url ? 'link' : (count($publication->slides ?? []) > 0 && blank($publication->media_path) ? 'carousel' : 'video'));
+    $format = old('content_type', $publication->exists ? $publication->format() : 'video');
     $format = $format === 'reel' ? 'video' : $format;
     $networkMeta = [
         'facebook' => ['label' => 'Facebook', 'video' => 'Reel en página', 'link' => 'Publicación con enlace', 'carousel' => 'Carrusel en página'],
@@ -30,6 +30,9 @@
     $scheduleParts = explode('T', (string) $scheduleValue);
     $scheduleDate = $scheduleParts[0] ?? '';
     $scheduleTime = $scheduleParts[1] ?? '';
+    $isScheduled = $publication->status === 'scheduled';
+    $isPublished = $publication->status === 'published';
+    $hasSent = $publication->exists && $publication->targets->whereIn('status', ['published', 'publishing'])->isNotEmpty();
 @endphp
 
 @section('title', $isNew ? 'Nueva publicación' : 'Publicación')
@@ -46,7 +49,7 @@
     <form method="post" enctype="multipart/form-data" action="{{ $isNew ? route('composer.store') : route('composer.update', $publication) }}" data-composer data-site-host="{{ $siteHost }}" data-format="{{ $format }}" novalidate>
         @csrf
         @unless($isNew) @method('PUT') @endunless
-        <button type="submit" name="action" value="draft" class="visually-hidden" tabindex="-1" aria-hidden="true">Guardar borrador</button>
+        <button type="submit" name="action" value="{{ $isScheduled ? 'schedule' : 'draft' }}" class="visually-hidden" tabindex="-1" aria-hidden="true">Guardar</button>
 
         <div class="composer-layout">
             <div class="composer-main">
@@ -237,6 +240,9 @@
                             <h2 id="c-when">Programación</h2>
                         </div>
                     </div>
+                    @if($isScheduled && $publication->scheduled_at)
+                        <p class="field-hint">Programada para el {{ $publication->scheduled_at->setTimezone($tz)->format('d/m/Y H:i') }}. Cambia lo que necesites y pulsa «Guardar cambios», o cancélala.</p>
+                    @endif
                     <div class="schedule-fields">
                         <div class="field">
                             <label for="c-schedule-date">Fecha</label>
@@ -302,19 +308,24 @@
             </aside>
         </div>
 
-        <div class="form-actions form-actions--sticky composer-actions">
-            <button class="button button--accent" type="submit" name="action" value="publish_now" data-confirm="¿Publicar ahora en las redes marcadas? Saldrá en menos de un minuto."><x-icon name="send" /> Publicar ahora</button>
-            <button class="button button--secondary" type="submit" name="action" value="schedule"><x-icon name="calendar" /> Programar</button>
-            <button class="button button--ghost" type="submit" name="action" value="draft"><x-icon name="bookmark" /> Guardar borrador</button>
-            @if(! $isNew && ! $publication->targets->contains(fn ($target) => in_array($target->status, ['published', 'publishing'], true)))
-                <button class="button button--danger" type="submit" form="delete-publication">Eliminar</button>
-            @endif
-        </div>
+        @unless($isPublished)
+            <div class="form-actions form-actions--sticky composer-actions">
+                <button class="button button--accent" type="submit" name="action" value="publish_now" data-confirm="¿Publicar ahora en las redes marcadas? Saldrá en menos de un minuto."><x-icon name="send" /> Publicar ahora</button>
+                <button class="button button--secondary" type="submit" name="action" value="schedule"><x-icon name="calendar" /> {{ $isScheduled ? 'Guardar cambios' : 'Programar' }}</button>
+                @if($isScheduled)
+                    <button class="button button--secondary" type="submit" form="composer-cancel" data-confirm="¿Cancelar la programación? No se publicará.">Cancelar programación</button>
+                @else
+                    <button class="button button--ghost" type="submit" name="action" value="draft"><x-icon name="bookmark" /> Guardar borrador</button>
+                @endif
+                @if($publication->exists && ! $hasSent)
+                    <button class="button button--danger" type="submit" form="delete-publication">Eliminar</button>
+                @endif
+            </div>
+        @endunless
     </form>
 
     @unless($isNew)
-        <form id="delete-publication" method="post" action="{{ route('composer.destroy', $publication) }}" data-confirm="¿Eliminar esta publicación del panel? No se puede deshacer.">
-            @csrf @method('DELETE')
-        </form>
+        <form id="composer-cancel" method="post" action="{{ route('composer.cancel', $publication) }}">@csrf @method('PUT')</form>
+        <form id="delete-publication" method="post" action="{{ route('composer.destroy', $publication) }}" data-confirm="¿Eliminar esta publicación del panel? No se puede deshacer.">@csrf @method('DELETE')</form>
     @endunless
 @endsection

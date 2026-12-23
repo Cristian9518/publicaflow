@@ -84,6 +84,26 @@ class Publication extends Model
         return rtrim((string) config('content.site_url'), '/').'/';
     }
 
+    /** Tipo de publicación: link, carousel o video. Manda lo elegido en las redes; si no, los archivos. */
+    public function format(): string
+    {
+        if (filled($this->page_url)) {
+            return 'link';
+        }
+
+        $channels = $this->targets()->pluck('channel');
+
+        if ($channels->contains(fn (string $channel): bool => str_ends_with($channel, '_carousel'))) {
+            return 'carousel';
+        }
+
+        if ($channels->intersect(['facebook_reel', 'instagram_reel', 'threads_video', 'youtube', 'tiktok'])->isNotEmpty()) {
+            return 'video';
+        }
+
+        return count($this->slides ?? []) > 0 && blank($this->media_path) ? 'carousel' : 'video';
+    }
+
     public function categoryLabel(): string
     {
         return self::CATEGORIES[$this->category] ?? $this->category;

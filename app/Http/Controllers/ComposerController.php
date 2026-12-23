@@ -9,6 +9,7 @@ use App\Services\Publishing\SlideImage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -118,7 +119,7 @@ class ComposerController extends Controller
             'schedule_local.required' => 'Elige la fecha y hora para programar.',
         ]);
 
-        $format = (string) ($data['content_type'] ?? $data['format'] ?? ($publication?->page_url ? 'link' : (count($publication?->slides ?? []) > 0 && blank($publication?->media_path) ? 'carousel' : 'video')));
+        $format = (string) ($data['content_type'] ?? $data['format'] ?? $publication?->format() ?? 'video');
         $format = $format === 'reel' ? 'video' : $format;
         $map = self::CHANNELS[$format];
         $unsupported = array_diff($data['networks'], array_keys($map));
@@ -143,12 +144,8 @@ class ComposerController extends Controller
             return back()->with('error', 'Esta publicación ya salió y no se puede editar.');
         }
 
-        if ($publication?->content_id && $publication->status === 'scheduled') {
-            return back()->with('error', 'Esta publicación ya está programada. Su programación no se modificó.');
-        }
-
-        if ($format === 'link' && filled($publication?->page_url)) {
-            // El enlace se valida de nuevo abajo con la URL configurada.
+        if ($publication && $format !== $publication->format() && $publication->targets()->whereIn('status', ['published', 'publishing'])->exists()) {
+            return back()->withInput()->with('error', 'Ya salió o se está publicando en alguna red: no se puede cambiar el tipo de publicación.');
         }
 
         $uploadedMedia = $request->hasFile('media');
@@ -173,57 +170,90 @@ class ComposerController extends Controller
             unset($attributes['title'], $attributes['category'], $attributes['summary']);
         }
 
-        if ($publication?->status === 'scheduled') {
-            try {
-                $scheduler->cancel($publication);
-            } catch (RuntimeException $exception) {
-                return back()->withInput()->with('error', $exception->getMessage());
-            }
-        }
+        $wasScheduled = $publication?->status === 'scheduled';
 
-        if (! $publication) {
-            $publication = new Publication(['status' => 'draft', 'created_by' => $request->user()->id]);
-            $publication->slug = 'publicacion-'.Str::lower(Str::random(8));
-        }
-
-        $publication->fill($attributes)->save();
-
-        if ($publication->content_id) {
-            $publication->content()->update([
-                'copy_facebook' => $publication->facebook_copy,
-                'copy_instagram' => $publication->instagram_copy,
-            ]);
-        }
-
-        if ($uploadedMedia) {
-            $publication->update(['media_path' => $request->file('media')->store('publications/media', 'public')]);
-        }
-
-        if ($format === 'video' && $request->hasFile('cover')) {
-            $publication->update(['image_path' => ReelCover::store($request->file('cover'))]);
-        }
-
-        if ($uploadedSlides !== []) {
-            $publication->update(['slides' => array_map(fn ($file): string => $file->store('publications/slides', 'public'), $uploadedSlides)]);
-        }
-
-        $this->syncTargets($publication, $channels);
-
-        if ($data['action'] === 'draft') {
-            return redirect()->route('composer.edit', $publication)->with('status', 'Guardado como borrador. No se publicó nada.');
-        }
-
-        $at = $data['action'] === 'schedule' ? CarbonImmutable::createFromFormat('Y-m-d\TH:i', $data['schedule_local'], $timezone) : null;
-
+        // Al editar algo programado todo va en una transacción: si no se puede guardar, sigue programado como estaba.
         try {
-            $scheduler->schedule($publication->fresh(), $channels, $at);
+            return DB::transaction(function () use ($request, $scheduler, $publication, $data, $attributes, $channels, $format, $timezone, $uploadedMedia, $uploadedSlides, $wasScheduled): RedirectResponse {
+                if ($wasScheduled) {
+                    $scheduler->cancel($publication);
+                }
+
+                if (! $publication) {
+                    $publication = new Publication(['status' => 'draft', 'created_by' => $request->user()->id]);
+                    $publication->slug = 'publicacion-'.Str::lower(Str::random(8));
+                }
+
+                $publication->fill($attributes)->save();
+
+                if ($publication->content_id) {
+                    $publication->content()->update([
+                        'copy_facebook' => $publication->facebook_copy,
+                        'copy_instagram' => $publication->instagram_copy,
+                    ]);
+                }
+
+                if ($uploadedMedia && $format === 'video') {
+                    $publication->update(['media_path' => $request->file('media')->store('publications/media', 'public'), 'drive_file_id' => null]);
+                }
+
+                if ($format === 'video' && $request->hasFile('cover')) {
+                    $publication->update(['image_path' => ReelCover::store($request->file('cover'))]);
+                }
+
+                if ($uploadedSlides !== [] && $format === 'carousel') {
+                    $publication->update(['slides' => array_map(fn ($file): string => $file->store('publications/slides', 'public'), $uploadedSlides), 'drive_slide_ids' => null]);
+                }
+
+                $this->dropOtherFormatFiles($publication, $format);
+                $this->syncTargets($publication, $channels);
+
+                if ($data['action'] === 'draft') {
+                    return redirect()->route('composer.edit', $publication)->with('status', 'Guardado como borrador. No se publicó nada.');
+                }
+
+                $at = $data['action'] === 'schedule' ? CarbonImmutable::createFromFormat('Y-m-d\TH:i', $data['schedule_local'], $timezone) : null;
+
+                try {
+                    $scheduler->schedule($publication->fresh(), $channels, $at);
+                } catch (RuntimeException $exception) {
+                    if ($wasScheduled) {
+                        throw $exception;
+                    }
+
+                    return redirect()->route('composer.edit', $publication)->with('error', 'Se guardó como borrador, pero no se publicó: '.$exception->getMessage());
+                }
+
+                return redirect()->route('composer.edit', $publication)->with('status', $at
+                    ? 'Programado. El estado de cada red aparece aquí.'
+                    : 'En cola para publicarse ahora: en menos de un minuto verás el resultado en cada red.');
+            });
         } catch (RuntimeException $exception) {
-            return redirect()->route('composer.edit', $publication)->with('error', 'Se guardó como borrador, pero no se publicó: '.$exception->getMessage());
+            return back()->withInput()->with('error', ($wasScheduled ? 'No se guardaron los cambios y sigue programada como estaba. ' : '').$exception->getMessage());
+        }
+    }
+
+    /** Al cambiar de tipo, suelta los archivos del tipo anterior cuando el nuevo ya tiene su contenido. */
+    private function dropOtherFormatFiles(Publication $publication, string $format): void
+    {
+        match (true) {
+            $format === 'video' && filled($publication->media_path) => $publication->update(['slides' => null, 'drive_slide_ids' => null]),
+            $format === 'carousel' && filled($publication->slides) => $publication->update(['media_path' => null, 'image_path' => null, 'drive_file_id' => null]),
+            $format === 'link' && filled($publication->page_url) => $publication->update(['media_path' => null, 'image_path' => null, 'slides' => null, 'drive_file_id' => null, 'drive_slide_ids' => null]),
+            default => null,
+        };
+    }
+
+    /** Quita la programación y deja la publicación editable; lo ya publicado no se toca. */
+    public function cancel(Publication $publication, PublicationScheduler $scheduler): RedirectResponse
+    {
+        try {
+            $scheduler->cancel($publication);
+        } catch (RuntimeException $exception) {
+            return redirect()->route('composer.edit', $publication)->with('error', $exception->getMessage());
         }
 
-        return redirect()->route('composer.edit', $publication)->with('status', $at
-            ? 'Programado. El estado de cada red aparece aquí.'
-            : 'En cola para publicarse ahora: en menos de un minuto verás el resultado en cada red.');
+        return redirect()->route('composer.edit', $publication)->with('status', 'Programación cancelada. No saldrá hasta que la programes de nuevo.');
     }
 
     /** Los archivos subidos los retira después la limpieza de huérfanos. */

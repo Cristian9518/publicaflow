@@ -63,6 +63,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::post('/publicar', [ComposerController::class, 'store'])->name('composer.store');
     Route::get('/publicar/{publication}', [ComposerController::class, 'edit'])->name('composer.edit');
     Route::put('/publicar/{publication}', [ComposerController::class, 'update'])->name('composer.update');
+    Route::put('/publicar/{publication}/cancelar', [ComposerController::class, 'cancel'])->name('composer.cancel');
     Route::delete('/publicar/{publication}', [ComposerController::class, 'destroy'])->name('composer.destroy');
 
     Route::get('/contents', [ContentController::class, 'index'])->name('contents.index');
