@@ -500,4 +500,4 @@ Antes de abrir un pull request, ejecuta ambos comandos y no incluyas credenciale
 
 El código fuente y los recursos originales de PublicaFlow se publican bajo la **licencia MIT** (ver [LICENSE](LICENSE)). Las dependencias de Composer y npm conservan sus propias licencias; consulta [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Las marcas y nombres de Facebook, Instagram, Threads, YouTube, TikTok, Google, Google Drive y Zernio pertenecen a sus titulares y no están cubiertos por la licencia MIT.
 
-Hecho por **Cristian Loaiza** · [soycristianloaiza.com](https://soycristianloaiza.com)
+Hecho por **Cristian Loaiza** · [soycristianloaiza.com](https://soycristianloaiza.com/s/x1g)
